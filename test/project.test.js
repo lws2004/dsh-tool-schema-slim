@@ -1,7 +1,7 @@
 /** Structural checks for the projection, no host required. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clampText, projectSchema, projectDefinition, measureChars } from "../lib/project.js";
+import { clampText, projectSchema, projectDefinition, measureChars, slimProtocolText } from "../lib/project.js";
 
 const opts = {
   toolDescriptionChars: 160,
@@ -113,4 +113,38 @@ test("projectDefinition converges on a second pass", () => {
   const once = projectDefinition(definition, opts);
   assert.ok(once);
   assert.equal(projectDefinition(once, opts), undefined);
+});
+
+test("slimProtocolText shortens JSDoc prose but keeps every declaration", () => {
+  const text = [
+    "/**",
+    " * The command to execute in the sandbox. This long explanation continues",
+    " * with many extra sentences that a model does not need to fill the argument.",
+    " */",
+    "code: string;",
+    "/** Another long description with plenty of prose that can be shortened safely. */",
+    "description: string;",
+  ].join("\n");
+  const slim = slimProtocolText(text, 40);
+  assert.ok(slim.length < text.length);
+  assert.ok(slim.includes("code: string;"), "field declarations must survive");
+  assert.ok(slim.includes("description: string;"));
+  assert.ok(slim.includes("…"), "shortened prose must be marked");
+  assert.equal(slimProtocolText(slim, 40), slim, "slimming is idempotent");
+});
+
+test("projectSchema drops configured annotation keys", () => {
+  const schema = {
+    type: "object",
+    properties: {
+      a: { type: "string", title: "A", examples: ["x"], default: "" },
+      b: { type: "array", items: { type: "number", title: "B" } },
+    },
+  };
+  const out = projectSchema(schema, { ...opts, dropKeys: new Set(["title", "examples", "default"]) }, 0);
+  assert.equal("title" in out.properties.a, false);
+  assert.equal("examples" in out.properties.a, false);
+  assert.equal("default" in out.properties.a, false);
+  assert.equal("title" in out.properties.b.items, false);
+  assert.equal(out.properties.a.type, "string");
 });

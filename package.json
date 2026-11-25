@@ -1,7 +1,7 @@
 {
   "name": "dsh-tool-schema-slim",
   "version": "0.1.0",
-  "description": "按 scope 注册精简的工具影子副本，压缩每步重发的工具说明（PTC 的 SDK 声明同样受益），不改任何工具行为",
+  "description": "就地压缩每步重发的工具说明与 PTC SDK 声明，不改任何工具行为",
   "author": "lws2004",
   "license": "UNLICENSED",
   "type": "module",
@@ -46,7 +46,7 @@
   },
   "meta": {
     "title": "Tool Schema Slim",
-    "description": "Slims the tool documentation re-sent every step by registering scope-local shadow copies; PTC SDK declarations shrink too."
+    "description": "Shrinks tool documentation and PTC SDK declarations re-sent every step, in place, without changing tool behavior."
   },
   "homepage": "https://github.com/lws2004/deepseek-harness-plugins/tree/main/dsh-tool-schema-slim#readme",
   "repository": {

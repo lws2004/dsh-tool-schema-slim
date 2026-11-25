@@ -20,5 +20,5 @@ if [ "$HITS" -eq 0 ]; then
   exit 1
 fi
 echo
-echo "判据: 每创建一个 agent 应有一条「N tools projected, arguments X -> Y chars (-Z%)」；"
+echo "判据: 每创建一个 agent 应有一条「N tools projected, tool block X -> Y chars (-Z%)」；"
 echo "      条数随会话数增长，出现 skipped/失败行说明仍有工具解析不到。"

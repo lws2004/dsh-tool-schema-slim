@@ -26,7 +26,7 @@ if (!Array.isArray(tools) || tools.length === 0) {
 const total = (list) => list.reduce((sum, t) => sum + measureChars({ name: t.name, description: t.description, parameters: t.parameters }), 0);
 
 const caps = [
-  { label: "120 / 60 / 24", parameterDescriptionChars: 60, nestedDescriptionChars: 24 },
+  { label: "160 / 60 / 24", parameterDescriptionChars: 60, nestedDescriptionChars: 24 },
   { label: "160 / 80 / 24", parameterDescriptionChars: 80, nestedDescriptionChars: 24 },
   { label: "160 / 40 / 16", parameterDescriptionChars: 40, nestedDescriptionChars: 16 },
 ];
@@ -66,3 +66,18 @@ const rows = tools.map((tool) => {
 }).filter((r) => r.before !== r.after).sort((a, b) => (b.before - b.after) - (a.before - a.after));
 console.log("");
 console.log("top savers     " + rows.slice(0, 8).map((r) => `${r.name} ${r.before}->${r.after}`).join(", "));
+
+const droppable = ["title", "examples", "default"];
+const annotationCost = (node) => {
+  if (node === null || typeof node !== "object") return 0;
+  if (Array.isArray(node)) return node.reduce((sum, entry) => sum + annotationCost(entry), 0);
+  let total = 0;
+  for (const [key, value] of Object.entries(node)) {
+    if (droppable.includes(key)) total += key.length + measureChars(value) + 3;
+    else total += annotationCost(value);
+  }
+  return total;
+};
+const annotationChars = tools.reduce((sum, tool) => sum + annotationCost(tool.parameters), 0);
+console.log("");
+console.log(`annotation keys (title/examples/default): ${annotationChars} chars`);

@@ -22,12 +22,26 @@ export interface Config {
   reportTools?: boolean;
   /** Also shorten prose inside each tool output schema. */
   projectOutput?: boolean;
+  /** Per-tool cap overrides keyed by tool name. */
+  toolCaps?: Record<string, Partial<Pick<Config,
+    "toolDescriptionChars" | "parameterDescriptionChars" | "nestedDescriptionChars"
+    | "rootDescriptionChars" | "protocolCommentChars">>>;
+  /** Wrap getter-owned definitions (PTC protocol) with a projecting getter. */
+  projectProtocol?: boolean;
+  /** Character cap for JSDoc prose inside protocol declarations; 0 leaves them intact. */
+  protocolCommentChars?: number;
+  /** Extra schema annotation keys to drop, e.g. title, examples, default. */
+  dropAnnotationKeys?: string[];
 }
 
 /** Resolved caps consumed by the projector. */
-export interface ResolvedOptions extends Required<Omit<Config, "keepTools">> {
+export interface ResolvedOptions extends Required<Omit<Config, "keepTools" | "toolCaps" | "dropAnnotationKeys">> {
   /** Tool names exempted from projection. */
   keepFull: Set<string>;
+  /** Resolved per-tool cap overrides. */
+  toolCaps: Map<string, Record<string, number>>;
+  /** Annotation keys removed from every projected schema node. */
+  dropKeys: Set<string>;
 }
 
 /** Minimal shape of the tool definition this plugin reads. */
@@ -43,6 +57,9 @@ export function clampText(text: string, max: number): string;
 
 /** Project one JSON Schema node, shortening descriptions by depth. */
 export function projectSchema(node: unknown, opts: ResolvedOptions, depth?: number): unknown;
+
+/** Slim JSDoc prose inside a protocol declaration, keeping all declarations. */
+export function slimProtocolText(text: string, cap?: number): string;
 
 /** Character cost of a schema value in its wire form. */
 export function measureChars(node: unknown): number;

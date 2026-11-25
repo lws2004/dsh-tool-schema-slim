@@ -216,7 +216,7 @@ test("agent-plane tools are projected too, without registering anything", async 
   assert.ok(lines.some((line) => line.includes("2 tools projected")), "savings line should count both layers");
 });
 
-test("a getter-only definition is skipped without a failure line", async () => {
+test("a non-configurable getter is skipped without a failure line", async () => {
   const host = makeHost();
   const transport = {
     name: "ptc_transport",
@@ -288,3 +288,56 @@ test("projectOutput off leaves the output schema untouched", async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(host.definition.output.schema.properties.value.description, LONG_TOOL);
 });
+
+test("a configurable getter is projected through a proxy and restored on dispose", async () => {
+  const host = makeHost();
+  const transport = {
+    name: "ptc_transport",
+    execute: async () => ({}),
+    output: { schema: { type: "object" }, render: () => [] },
+  };
+  Object.defineProperty(transport, "description", { configurable: true, enumerable: true, get: () => LONG_TOOL });
+  Object.defineProperty(transport, "parameters", {
+    configurable: true,
+    enumerable: true,
+    get: () => ({ type: "object", properties: { code: { type: "string", description: LONG_TOOL } } }),
+  });
+  host.global.set("ptc_transport", transport);
+  apply(host.ctx, {});
+  const lines = await captureStderr(async () => {
+    host.handlers["agent/created"]({ agent: host.agent });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  assert.ok(!lines.some((line) => line.includes("failed")), "proxying a getter must not report a failure");
+  assert.ok(transport.parameters.properties.code.description.length <= 81, "the getter's schema prose must be projected");
+  assert.equal(transport.description, LONG_TOOL, "prose without JSDoc comments stays intact");
+  for (const dispose of host.disposers) if (typeof dispose === "function") dispose();
+  assert.equal(transport.parameters.properties.code.description, LONG_TOOL, "dispose restores the original getter");
+});
+
+test("toolCaps overrides caps for one tool only", async () => {
+  const host = makeHost();
+  apply(host.ctx, { toolCaps: { run_code: { toolDescriptionChars: 40 } } });
+  host.handlers["agent/created"]({ agent: host.agent });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.ok(host.definition.description.length <= 41, "the overridden cap must apply to this tool");
+});
+
+test("dropAnnotationKeys removes configured annotation keys recursively", async () => {
+  const host = makeHost();
+  host.definition.parameters = {
+    type: "object",
+    properties: {
+      code: { type: "string", description: LONG_TOOL, title: "Code", examples: ["x"], default: "" },
+    },
+  };
+  apply(host.ctx, { dropAnnotationKeys: ["title", "examples", "default"] });
+  host.handlers["agent/created"]({ agent: host.agent });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const code = host.definition.parameters.properties.code;
+  assert.equal("title" in code, false);
+  assert.equal("examples" in code, false);
+  assert.equal("default" in code, false);
+  assert.equal(code.type, "string");
+});
+

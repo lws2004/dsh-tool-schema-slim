@@ -39,6 +39,21 @@ DSH 每一步都会把工具定义重新发给模型。在 `ptc` 模式下，这
     logSavings: true               # 每个 agent 首次投影记一条日志
     reportTools: false             # 再按工具逐条打 before/after（调参时开）
     projectOutput: false           # 同时压输出 schema 里的 description
+    projectProtocol: true          # getter-only 定义（PTC 协议段）走投影代理
+    protocolCommentChars: 80       # 协议段 JSDoc 注释上限，0 = 不动
+    toolCaps: {}                   # 按工具名覆盖 cap
+    dropAnnotationKeys: []         # 额外删除的注解键，如 [title, examples, default]
+```
+
+### 协议段与按工具调档
+
+`run_code` 这类 getter-only 定义不再被跳过：插件用 `Object.defineProperty` 包一层投影 getter，宿主每次读取仍重新求值，投影结果按原值缓存以保证字节稳定，`projectProtocol: false` 可关掉。协议段只压 JSDoc 注释（`protocolCommentChars`），类型与字段声明逐字保留——那段是模型的操作规范，不能用 160 字符的通用 cap 砍。不可配置的 getter 无法包装，静默降级为跳过。
+
+`toolCaps` 按工具名覆盖三项 cap，给复杂中文工具放宽的例子：
+
+```yaml
+toolCaps:
+  schedule_create: { toolDescriptionChars: 400, parameterDescriptionChars: 160, nestedDescriptionChars: 60 }
 ```
 
 ## Model Experience
@@ -58,10 +73,10 @@ DSH 每一步都会把工具定义重新发给模型。在 `ptc` 模式下，这
 ## Known Limitations and Deferred Work
 
 - **只在 agent 创建时投影一次**。运行期新注册的工具（例如插件热加载）不会被自动投影，需等下一个 agent。这是刻意的取舍：监听 `agent/pre-step` 能覆盖动态工具，但会引入每步求值的抖动风险。
-- **不删除任何 schema 键**。只截断 `description`；`title`、`examples`、`default` 等注解键原样保留。要更激进的裁剪需另开配置项，未实现。
+- **注解键默认不删**。`title` / `examples` / `default` 原样保留；`dropAnnotationKeys` 可显式点名删除，但 `examples` 可能是某些工具理解参数格式的唯一线索，开之前先跑 `bench/measure.mjs` 看收益。
 - **默认档位是按中文与英文混合语料调的**。纯英文工具说明在 80 字符下的信息损失比中文小，可以调到 120；纯中文复杂工具（如 `schedule_*`）建议单独放宽。
 - **输出 schema 默认不压，实测也不值得压**。`ToolOutputMap` 会渲染 `output.schema` 里各字段的 `description`，本机 31 个工具的输出 schema 合计 34,785 字符，看着比参数侧整块（30,506）还大；但按同一套 caps 投影后是 34,665 —— **只省 120 字符（0.3%）**。那 34K 几乎全是属性名与类型结构，散文极少。`projectOutput` 因此保持默认关闭。
-- **跳过只读的定义**。PTC 的 `run_code` 把 `description` / `parameters` 定义成每次读取都重新求值的 getter，赋值直接抛 `TypeError`。插件沿原型链检查属性描述符，遇到非数据属性就静默略过（不记失败），协议段因此保持宿主原样。
+- **getter-only 定义走代理**。PTC 的 `run_code` 把 `description` / `parameters` 定义成每次读取都重新求值的 getter，直接赋值会抛 `TypeError`。插件改为用 `Object.defineProperty` 包一层投影 getter：宿主仍逐次求值，投影按原值缓存以保证字节稳定，dispose 恢复原描述符。协议段只压 JSDoc 注释，不动类型与字段声明；`configurable: false` 的 getter 无法包装，静默降级为跳过。
 - **未实现 dry-run 报表**。首次投影只有一条汇总日志；按工具列明 before/after 需要额外做设置页，未做。
 
 ## 安装与卸载
