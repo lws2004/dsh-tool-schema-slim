@@ -7,3 +7,10 @@
       name: dsh-tool-schema-slim
       config:
         reportTools: false
+        # ctx 四件套的说明要完整可见：默认 160 字会把「何时用」的后半段截掉，
+        # 模型只看得到 Example/Required，导致 ctx_batch/ctx_index/ctx_search 极少被使用。
+        toolCaps:
+          ctx_execute: { toolDescriptionChars: 700 }
+          ctx_batch: { toolDescriptionChars: 500 }
+          ctx_index: { toolDescriptionChars: 500 }
+          ctx_search: { toolDescriptionChars: 1000 }

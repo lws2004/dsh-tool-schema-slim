@@ -55,10 +55,10 @@ function makeHost() {
   agent.ctx = scope;
   const ctx = {
     tools: {
-      view(view) {
+      getAll(view) {
         const visible = new Map(global);
         if (view === agent) for (const [key, value] of scoped) visible.set(key, value);
-        return { visible };
+        return [...visible.values()];
       },
       get(name, view) {
         if (view === agent && scoped.has(name)) return scoped.get(name);
@@ -120,9 +120,9 @@ test("keepTools exempts a tool from projection", async () => {
   assert.equal(host.definition.description, LONG_TOOL);
 });
 
-test("a throwing view() does not fail the handler", async () => {
+test("a throwing getAll() does not fail the handler", async () => {
   const host = makeHost();
-  host.ctx.tools.view = () => {
+  host.ctx.tools.getAll = () => {
     throw new Error("boom");
   };
   apply(host.ctx, {});
@@ -130,7 +130,7 @@ test("a throwing view() does not fail the handler", async () => {
     assert.doesNotThrow(() => host.handlers["agent/created"]({ agent: host.agent }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  assert.ok(lines.some((line) => line.includes("view() failed")));
+  assert.ok(lines.some((line) => line.includes("getAll() failed")));
   assert.equal(host.definition.description, LONG_TOOL);
 });
 
@@ -182,10 +182,10 @@ function makeAgentPlaneHost() {
   agent.ctx = scope;
   const ctx = {
     tools: {
-      view(view) {
+      getAll(view) {
         const visible = new Map(global);
         if (view === agent) for (const [key, value] of agentLayer) visible.set(key, value);
-        return { visible };
+        return [...visible.values()];
       },
       get(name, view) {
         if (view === agent && agentLayer.has(name)) return agentLayer.get(name);
@@ -340,4 +340,3 @@ test("dropAnnotationKeys removes configured annotation keys recursively", async 
   assert.equal("default" in code, false);
   assert.equal(code.type, "string");
 });
-

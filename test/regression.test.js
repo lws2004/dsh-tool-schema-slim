@@ -20,7 +20,7 @@ function makeHostWithShortParams() {
   agent.ctx = scope;
   const ctx = {
     tools: {
-      view(view) { return { visible: new Map(global) }; },
+      getAll() { return [...global.values()]; },
       get(n) { return global.get(n); },
     },
     on(e, cb) { handlers[e] = cb; return () => {}; },
@@ -58,10 +58,10 @@ test("an official scoped tool keeps its name and is never touched by the plugin"
   agent.ctx = scope;
   const ctx = {
     tools: {
-      view(view) {
+      getAll(view) {
         const visible = new Map(global);
         if (view === agent) for (const [k, v] of scoped) visible.set(k, v);
-        return { visible };
+        return [...visible.values()];
       },
       get(n, view) { return (view === agent ? scoped.get(n) : undefined) ?? global.get(n); },
     },

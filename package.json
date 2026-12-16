@@ -48,10 +48,10 @@
     "title": "Tool Schema Slim",
     "description": "Shrinks tool documentation and PTC SDK declarations re-sent every step, in place, without changing tool behavior."
   },
-  "homepage": "https://github.com/lws2004/deepseek-harness-plugins/tree/main/dsh-tool-schema-slim#readme",
+  "homepage": "https://github.com/lws2004/dsh-tool-schema-slim#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lws2004/deepseek-harness-plugins.git"
+    "url": "git+https://github.com/lws2004/dsh-tool-schema-slim.git"
   },
   "icon": "./icon.svg"
 }
